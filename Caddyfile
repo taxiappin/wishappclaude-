@@ -1,0 +1,38 @@
+wishapp.in {
+	encode gzip zstd
+
+	handle /uploads/* {
+		root * /home/wishapp/wishapp/backend/data
+		file_server
+		header Cache-Control "public, max-age=2592000, immutable"
+	}
+
+	handle /api/* {
+		reverse_proxy localhost:4000
+	}
+
+	handle /ws {
+		reverse_proxy localhost:4000
+	}
+
+	handle {
+		root * /home/wishapp/wishapp/frontend-studants/dist
+		try_files {path} /index.html
+		file_server
+		header Cache-Control "public, max-age=86400"
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/wishapp.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+	}
+}

@@ -1,0 +1,47 @@
+import './test/setup.js';
+import { openDb } from './src/db.js';
+import { createHub } from './src/hub.js';
+import { createApp } from './src/app.js';
+import http from 'node:http';
+import fs from 'node:fs';
+const db = openDb(':memory:');
+const hub = createHub(db);
+const app = createApp({ db, hub });
+const server = http.createServer(app);
+hub.attach(server);
+await new Promise(r => server.listen(0, r));
+const base = 'http://127.0.0.1:' + server.address().port + '/api';
+const out = [];
+const L = (...a) => out.push(a.join(' '));
+class C { cookie=''; async call(m,p,b) { const r=await fetch(base+p,{method:m,headers:{'content-type':'application/json',cookie:this.cookie},body:b?JSON.stringify(b):undefined}); const sc=r.headers.get('set-cookie'); if(sc) this.cookie=sc.split(';')[0]; return {status:r.status, data: await r.json().catch(()=>null)}; }}
+try {
+  const a=new C(), b=new C();
+  await a.call('POST','/auth/register',{name:'blocker',email:'bl@t.io',password:'password123'});
+  db.prepare('UPDATE users SET email_verified=1 WHERE email=?').run('bl@t.io');
+  await b.call('POST','/auth/register',{name:'blockee',email:'be@t.io',password:'password123'});
+  db.prepare('UPDATE users SET email_verified=1 WHERE email=?').run('be@t.io');
+  const bU = db.prepare("SELECT id FROM users WHERE email='be@t.io'").get();
+  L('block:', (await a.call('POST','/blocks/'+bU.id)).status);
+  L('list:', (await a.call('GET','/blocks')).data?.blocked?.length);
+  L('report:', (await a.call('POST','/reports/'+bU.id,{reason:'Spam account',targetType:'user'})).status);
+  L('saved:', (await a.call('POST','/saved-searches',{query:'plumber',category:'service',radiusKm:10})).status);
+  L('referral:', (await a.call('GET','/referral')).status);
+  const code = (await a.call('GET','/referral')).data.code;
+  L('apply:', (await b.call('POST','/referral/apply',{code})).status);
+  L('otp-send:', (await (new C()).call('POST','/auth/otp/send',{phone:'+919999900001'})).status);
+  const row = db.prepare("SELECT code FROM otp_codes WHERE phone='+919999900001' ORDER BY id DESC LIMIT 1").get();
+  L('otp-verify:', (await (new C()).call('POST','/auth/otp/verify',{phone:'+919999900001',code:row.code,name:'OTP User'})).status);
+  const aU = db.prepare("SELECT id FROM users WHERE email='bl@t.io'").get();
+  db.prepare('UPDATE users SET lat=17.44,lng=78.37 WHERE id=?').run(aU.id);
+  L('sos:', (await a.call('POST','/sos',{message:'Fire!'})).status);
+  L('templates:', (await a.call('GET','/posts/templates')).status);
+  db.prepare("UPDATE users SET role='admin' WHERE id=?").run(aU.id);
+  const a2=new C(); await a2.call('POST','/auth/login',{email:'bl@t.io',password:'password123'});
+  L('admin:', (await a2.call('GET','/admin/stats')).status);
+  L('unread:', (await a.call('GET','/notifications/unread-count')).status);
+  L('mark-all:', (await a.call('POST','/notifications/mark-all-read')).status);
+  L('DONE');
+} catch(e) { L('ERROR:', e.message, e.stack?.split('\n')[1]); }
+server.close(); db.close();
+fs.writeFileSync('/tmp/qt.txt', out.join('\n')+'\n');
+process.exit(0);

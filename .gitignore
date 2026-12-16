@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-demo/
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+.DS_Store
+backend/data
+frontend-clean/
+frontend-studants/node_modules
