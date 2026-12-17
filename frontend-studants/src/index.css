@@ -123,9 +123,16 @@ html { touch-action: manipulation; background: var(--background); } html, body, 
 .drift { animation: drift 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
 @media (prefers-reduced-motion: reduce) { .drift { animation: none; } }
 
-/* Social shell: tinted frame + soft panel from tablet up (phones stay white). */
-:root { --frame: #e8f0fb; --panel: #f4f8fd; }
-[data-theme="dark"] { --frame: #0a0d1c; --panel: #151a33; }
+/* Social shell: frosted glass frame from tablet up (phones stay white). */
+:root { --frame: #eaecf5; --panel: #f0f2fa; --glass: rgba(255,255,255,.72); --glass-border: rgba(255,255,255,.45); }
+[data-theme="dark"] { --frame: #080b18; --panel: #0e1228; --glass: rgba(28,34,64,.72); --glass-border: rgba(255,255,255,.08); }
 .noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
-.story-ring { background: conic-gradient(from 210deg, var(--blue), #5b8dff, var(--lime), var(--blue)); }
+.story-ring { background: conic-gradient(from 210deg, #667eea, #764ba2, var(--lime), #667eea); }
 .cta-glow { box-shadow: 0 10px 24px -8px color-mix(in oklab, var(--blue) 65%, transparent); }
+.glass-card { background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); border: 1px solid var(--glass-border); }
+.cta-gradient { background: linear-gradient(135deg, var(--blue), #667eea); color: #fff; transition: box-shadow .2s ease, transform .15s ease; }
+.cta-gradient:hover { box-shadow: 0 12px 28px -8px rgba(102,126,234,.5); }
+.cta-gradient:active { transform: scale(.97); }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+.story-ring-animated { animation: ring-spin 4s linear infinite; }
+.story-ring-animated:hover { animation-play-state: paused; }

@@ -1,148 +1,327 @@
-import { ArrowRight, CalendarCheck, Check, HandHeart, MapPin, MessageCircle, Store, Timer } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarCheck, Check, ChevronDown, HandHeart, Handshake, MapPin, MessageCircle, Search, Send, Shield, Sparkles, Star, Store, Timer, Users, Zap } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Glyph, LogoMark } from '@/components/brand/Logo';
-import { ArtCover, ArtTile } from '@/components/brand/CategoryArt';
 
-const Mark = ({ children }) => <span className="mark">{children}</span>;
-const Sticker = ({ children, dark }) => <span className={`inline-flex h-7 w-fit items-center justify-self-start rounded-full px-3.5 text-[12px] font-bold ${dark ? 'bg-[#1e2133] text-white' : 'bg-lime text-[#14210a]'}`}>{children}</span>;
-const Pill = ({ children, className = '', style }) => <span style={style} className={`drift inline-flex rounded-full border-2 border-white/85 px-4 py-1.5 text-[15px] font-bold ${className.includes('text-') ? '' : 'text-white'} ${className}`}>{children}</span>;
-const Poster = ({ tone = 'white', className = '', children, id }) => {
-  const t = { blue: 'bg-gradient-to-br from-[#0b4dff] to-[#3d77ff] text-white', navy: 'bg-[#1e2133] text-white', lime: 'bg-lime text-[#14210a]', white: 'border bg-card shadow-[var(--shadow-card)]', soft: 'bg-[#e6f0ff]' }[tone];
-  return <section id={id} className={`relative min-w-0 overflow-hidden rounded-[28px] p-6 md:p-8 ${t} ${className}`}>{children}</section>;
+function useReveal() {
+  const ref = useRef(null);
+  const [vis, setVis] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    const ob = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVis(true); ob.disconnect(); } }, { threshold: 0.12 });
+    ob.observe(ref.current);
+    return () => ob.disconnect();
+  }, []);
+  return [ref, vis];
+}
+const Reveal = ({ children, className = '', delay = 0 }) => {
+  const [ref, vis] = useReveal();
+  return <div ref={ref} className={className} style={{ opacity: vis ? 1 : 0, transform: vis ? 'none' : 'translateY(24px)', transition: `opacity .65s ease ${delay}s, transform .65s ease ${delay}s` }}>{children}</div>;
 };
-const H2 = ({ children, className = '' }) => <h2 className={`font-display text-[clamp(1.9rem,4.4vw,3.1rem)] leading-[1.05] font-extrabold tracking-tight ${className}`}>{children}</h2>;
-const Cta = ({ to, children, tone = 'lime' }) => <Link to={to} className={`inline-flex h-13 items-center justify-center gap-2 rounded-full px-7 text-base font-bold transition-transform active:scale-[.98] ${tone === 'lime' ? 'bg-lime text-[#14210a]' : tone === 'dark' ? 'bg-[#1e2133] text-white' : 'border-2 border-white/85 text-white'}`}>{children}</Link>;
 
-const STEPS = [
-  ['01', 'Post a wish', 'Say what you need, sell or want to share. Add photos, a budget and the day it expires.', 'blue'],
-  ['02', 'Neighbours see it', 'People within 10, 20 or 50 km of you see it, even if they do not follow you.', 'navy'],
-  ['03', 'Proposals arrive', 'Shops and professionals reply with a price and a message. Cheapest first.', 'lime'],
-  ['04', 'Chat and choose', 'Pick the best one, or tick several and turn them into a group chat.', 'white'],
+const FloatingPill = ({ children, className, style }) => (
+  <div className={`absolute rounded-2xl bg-white px-4 py-2.5 shadow-xl shadow-black/8 ${className}`} style={{ ...style, animation: 'float 5s ease-in-out infinite', animationDelay: style?.animationDelay || '0s' }}>
+    {children}
+  </div>
+);
+
+const Avatar = ({ name, color, className, style }) => (
+  <div className={`absolute grid size-14 place-items-center rounded-full border-[3px] border-white shadow-lg md:size-16 ${color} ${className}`} style={{ ...style, animation: 'float 6s ease-in-out infinite', animationDelay: style?.animationDelay || '0s' }}>
+    <span className="text-[15px] font-bold text-white md:text-[17px]">{name}</span>
+  </div>
+);
+
+function FaqItem({ q, a }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-border/50">
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-4 py-5 text-left text-[17px] font-semibold transition-colors hover:text-primary">
+        {q}<ChevronDown className={`size-5 shrink-0 text-muted-foreground transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <div className={`grid transition-all duration-300 ${open ? 'grid-rows-[1fr] pb-5' : 'grid-rows-[0fr]'}`}>
+        <p className="overflow-hidden text-[15px] leading-relaxed text-muted-foreground">{a}</p>
+      </div>
+    </div>
+  );
+}
+
+const FEATURES = [
+  { icon: Sparkles, title: 'Post a wish', desc: 'Describe what you need — a plumber, a tutor, a sofa. Add photos, budget and expiry.', color: 'bg-primary/10 text-primary' },
+  { icon: MapPin, title: 'Hyperlocal feed', desc: 'People within 10–50 km see it instantly. No followers needed.', color: 'bg-lime/20 text-lime-ink' },
+  { icon: Handshake, title: 'Get proposals', desc: 'Shops reply with a price and message. Compare side by side.', color: 'bg-primary/10 text-primary' },
+  { icon: MessageCircle, title: 'Chat & group chat', desc: 'Talk to one or select several and create a group chat.', color: 'bg-blue-soft text-blue' },
+  { icon: CalendarCheck, title: 'Book & track', desc: 'Book a provider for a day and time. Rate when done.', color: 'bg-lime/20 text-lime-ink' },
+  { icon: HandHeart, title: 'Donate & crowdfund', desc: 'When a neighbour needs help, the whole area can step in.', color: 'bg-primary/10 text-primary' },
 ];
+
+const HOW = [
+  { step: '01', title: 'Post your wish', desc: 'What you need, sell or share. Set category, budget and expiry.', icon: Send },
+  { step: '02', title: 'Neighbours see it', desc: 'Everyone within your radius gets it in their feed.', icon: Users },
+  { step: '03', title: 'Proposals arrive', desc: 'Providers reply with quotes. Compare and shortlist.', icon: Handshake },
+  { step: '04', title: 'Pick and done', desc: 'Choose the best, book if needed, rate when done.', icon: Check },
+];
+
+const TESTIMONIALS = [
+  { name: 'Priya R.', area: 'Madhapur', text: 'Found an AC technician in 20 minutes. Three quotes, picked the cheapest.', rating: 5 },
+  { name: 'Kiran M.', area: 'Miyapur', text: 'Sold my old sofa within a day. People nearby actually came to see it.', rating: 5 },
+  { name: 'Sana K.', area: 'Gachibowli', text: 'The donation feature helped us raise money for a neighbour\'s surgery.', rating: 5 },
+];
+
 const FAQ = [
-  ['Who can see my wish?', 'Only people inside the distance you choose: 10, 20 or 50 km. They do not need to follow you.'],
-  ['What happens when a post expires?', 'It disappears from everyone’s feed on the date you set. Expired posts are hidden from all users straight away.'],
-  ['Is donating safe?', 'Donation requests are checked by our team before they go live, and payments are confirmed by the payment provider, never by the browser.'],
-  ['Do I pay to book a provider?', 'Booking is free. You agree the price with the provider and pay them directly.'],
+  { q: 'Who can see my wish?', a: 'Only people inside the distance you choose: 10, 20 or 50 km. No followers needed.' },
+  { q: 'What happens when a post expires?', a: 'It disappears from everyone\'s feed on the date you set. Hidden immediately.' },
+  { q: 'Is donating safe?', a: 'Every donation request is verified by our team. Payments go through Razorpay.' },
+  { q: 'Do I pay to use Wishapp?', a: 'Completely free. Posting, browsing, chatting and booking — all free.' },
+  { q: 'Can I book a service provider?', a: 'Yes. Pick a provider, choose a day and time, confirm. You agree the price directly.' },
+  { q: 'How is this different from Facebook?', a: 'You don\'t need followers. Your wish reaches everyone nearby automatically.' },
 ];
 
 export default function Landing() {
   return (
-    <div className="min-h-dvh bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[72rem] items-center gap-4 px-4 md:px-6">
-          <Link to="/welcome" className="flex items-center gap-2.5" aria-label="Wishapp home"><Glyph size={40} /><span className="font-display text-xl font-extrabold">Wishapp</span></Link>
-          <nav aria-label="Sections" className="ml-6 hidden items-center gap-6 text-[15px] font-semibold text-muted-foreground lg:flex">
-            <a href="#how" className="hover:text-foreground">How it works</a><a href="#sellers" className="hover:text-foreground">For shops</a><a href="#donate" className="hover:text-foreground">Donations</a><a href="#about" className="hover:text-foreground">About</a>
-          </nav>
+    <div className="min-h-dvh bg-white text-foreground">
+      <style>{`
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+        @keyframes pulse-ring { 0% { transform: scale(1); opacity:.3; } 100% { transform: scale(1.8); opacity:0; } }
+      `}</style>
+
+      {/* Minimal top bar */}
+      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[76rem] items-center gap-4 px-5 md:px-8">
+          <Link to="/welcome" className="flex items-center gap-2" aria-label="Wishapp home">
+            <Glyph size={34} /><span className="font-display text-xl font-extrabold tracking-tight">Wishapp</span>
+          </Link>
           <span className="flex-1" />
-          <Link to="/login" className="whitespace-nowrap px-2 text-[15px] font-bold">Log in</Link>
-          <Link to="/join" className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-primary px-4 text-[15px] font-bold text-white">Get started</Link>
+          <nav className="hidden items-center gap-7 text-[14px] font-medium text-foreground/50 md:flex">
+            <a href="#features" className="transition-colors hover:text-foreground">Features</a>
+            <a href="#how" className="transition-colors hover:text-foreground">How it works</a>
+            <a href="#faq" className="transition-colors hover:text-foreground">FAQ</a>
+          </nav>
+          <Link to="/login" className="hidden text-[14px] font-semibold text-foreground/60 hover:text-foreground sm:block">Log in</Link>
+          <Link to="/join" className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-bold text-white">Get started</Link>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[72rem] gap-4 px-4 py-4 md:gap-5 md:px-6 md:py-6">
-        {/* Hero */}
-        <Poster tone="blue" className="min-h-[30rem] p-7 md:p-12">
-          <div className="relative z-10 grid max-w-[40rem] gap-6">
-            <Sticker>Hyperlocal wishes</Sticker>
-            <h1 className="font-display text-[clamp(2.6rem,8vw,5.2rem)] leading-[1] font-extrabold tracking-tight">Don’t search for it. <Mark>Just wish for it.</Mark></h1>
-            <p className="max-w-[34rem] text-lg text-white/85 md:text-xl">Post what you need, sell or offer. Neighbours within 10, 20 or 50 km reply with proposals. Like Facebook and WhatsApp for the people next door.</p>
-            <div className="flex flex-wrap gap-3"><Cta to="/join">Post your first wish<ArrowRight className="size-5" /></Cta><Cta to="/login" tone="ghost">Log in</Cta></div>
-          </div>
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-[44%] lg:block">
-            <Pill className="absolute top-[12%] left-[8%] [--d:0s]">Plumber</Pill><Pill className="absolute top-[26%] right-[8%] [--d:-2s] bg-white text-[#0b4dff]">iPhone 12</Pill>
-            <Pill className="absolute top-[46%] left-[22%] [--d:-4s]">Maths tuition</Pill><Pill className="absolute top-[62%] right-[12%] [--d:-1s]">Carpool</Pill>
-            <Pill className="absolute top-[80%] left-[10%] [--d:-3s] bg-lime text-[#14210a] border-lime">AC service</Pill>
-          </div>
-        </Poster>
-
-        {/* Bento teaser */}
-        <div className="grid gap-4 md:grid-cols-3 md:gap-5">
-          <Poster tone="white" className="grid content-between gap-4 p-4 md:p-5">
-            <div className="relative overflow-hidden rounded-2xl"><ArtCover cat="service" className="aspect-[16/10]" /><span className="absolute top-2.5 left-2.5"><Sticker>Service</Sticker></span></div>
-            <div><h3 className="font-display text-lg font-extrabold">Need a plumber in Madhapur</h3><p className="text-sm text-muted-foreground">Leaking kitchen tap. Evening visit please.</p></div>
-            <div className="flex items-center justify-between border-t pt-3 text-sm"><span className="inline-flex items-center gap-1 font-semibold text-muted-foreground"><MapPin className="size-4" />1.6 km</span><b className="text-primary">3 proposals</b></div>
-          </Poster>
-          <Poster tone="navy" className="grid content-center gap-2.5 p-5">
-            <div className="max-w-[70%] rounded-2xl rounded-bl-sm bg-[#0b4dff] px-4 py-2.5 text-sm font-semibold">Hey! I can come at 6pm.</div>
-            <div className="ml-auto max-w-[75%] rounded-2xl rounded-br-sm bg-lime px-4 py-2.5 text-sm font-semibold text-[#14210a]">Perfect. How much?</div>
-            <div className="max-w-[60%] rounded-2xl rounded-bl-sm bg-[#0b4dff] px-4 py-2.5 text-sm font-semibold">₹600, washer included.</div>
-            <div className="ml-auto max-w-[75%] rounded-2xl rounded-br-sm bg-lime px-4 py-2.5 text-sm font-semibold text-[#14210a]">Yes please. Let’s book it.</div>
-          </Poster>
-          <Poster tone="lime" className="grid content-between gap-6">
-            <Sticker dark>Your radius</Sticker>
-            <div><b className="font-display text-[clamp(2.4rem,5vw,3.4rem)] leading-none font-extrabold whitespace-nowrap">10 · 20 · 50</b><p className="mt-1 text-lg font-bold">km, your choice</p></div>
-            <p className="text-sm font-medium">Wishes reach people nearby. Nobody else.</p>
-          </Poster>
+      {/* ========== HERO — centered, illustration-style ========== */}
+      <section className="relative overflow-hidden pb-8 pt-10 md:pb-16 md:pt-20">
+        {/* Soft radial glow behind phone */}
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+          <div className="absolute left-1/2 top-[12%] size-[500px] -translate-x-1/2 rounded-full bg-gradient-radial from-blue-soft/60 via-blue-soft/20 to-transparent blur-2xl md:size-[700px]" style={{ background: 'radial-gradient(circle, rgba(230,240,255,.7) 0%, rgba(230,240,255,.2) 50%, transparent 70%)' }} />
         </div>
 
-        {/* How it works */}
-        <div id="how" className="grid gap-4 pt-6 md:gap-5 md:pt-10">
-          <div className="grid gap-3 px-1"><Sticker>How it works</Sticker><H2 className="max-w-[34rem]">Four steps from <Mark>wish</Mark> to done.</H2></div>
-          <div className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-            {STEPS.map(([n, t, d, tone]) => (
-              <Poster key={n} tone={tone} className="grid min-h-[16rem] content-between gap-8">
-                <b className="font-display text-5xl leading-none font-extrabold opacity-90">{n}</b>
-                <div><h3 className="font-display text-2xl font-extrabold">{t}</h3><p className={`mt-2 text-[15px] ${tone === 'white' ? 'text-muted-foreground' : tone === 'lime' ? 'text-[#14210a]/80' : 'text-white/80'}`}>{d}</p></div>
-              </Poster>))}
+        <div className="relative mx-auto max-w-[76rem] px-5 md:px-8">
+          {/* Phone + floating elements */}
+          <div className="relative mx-auto mb-10 h-[340px] w-[320px] md:mb-14 md:h-[420px] md:w-[400px]">
+            {/* Central phone */}
+            <div className="absolute left-1/2 top-1/2 w-[180px] -translate-x-1/2 -translate-y-1/2 md:w-[220px]">
+              <div className="overflow-hidden rounded-[2rem] border-[5px] border-[#1e2133] bg-card shadow-2xl">
+                <div className="flex h-6 items-center justify-center bg-[#1e2133]"><div className="h-[4px] w-14 rounded-full bg-white/20" /></div>
+                <div className="bg-card p-3">
+                  <div className="flex items-center gap-1.5 pb-2"><Glyph size={16} /><span className="font-display text-[10px] font-bold">Wishapp</span></div>
+                  <div className="mb-2 flex gap-1.5">{['You', 'Sa', 'Ki'].map((n, i) => <div key={n} className="grid w-9 justify-items-center gap-0.5"><span className={`grid size-8 place-items-center rounded-full ${i === 0 ? 'border border-dashed border-primary' : 'story-ring p-[1.5px]'}`}><span className="grid size-6 place-items-center rounded-full bg-muted text-[7px] font-bold">{n}</span></span><span className="text-[7px]">{n === 'You' ? 'You' : n}</span></div>)}</div>
+                  {[{ cat: 'Service', title: 'Need a plumber', c: 'bg-blue-soft' }, { cat: 'Sell', title: 'iPhone 13 Pro', c: 'bg-lime-soft' }].map((w) => (
+                    <div key={w.title} className="mb-1.5 rounded-xl border p-2">
+                      <span className={`mb-1 inline-block rounded-full px-1.5 py-0.5 text-[7px] font-bold ${w.c}`}>{w.cat}</span>
+                      <p className="text-[9px] font-bold leading-tight">{w.title}</p>
+                    </div>))}
+                </div>
+              </div>
+            </div>
+
+            {/* Floating avatars */}
+            <Avatar name="PR" color="bg-primary" className="left-0 top-[15%] md:left-[-8%] md:top-[10%]" style={{ animationDelay: '0s' }} />
+            <Avatar name="KM" color="bg-[#667eea]" className="right-0 top-[8%] md:right-[-5%]" style={{ animationDelay: '-1.5s' }} />
+            <Avatar name="SA" color="bg-[#f59e0b]" className="left-[5%] bottom-[18%] md:left-[-3%]" style={{ animationDelay: '-3s' }} />
+            <Avatar name="ME" color="bg-[#8b5cf6]" className="right-[2%] bottom-[12%] md:right-[-6%]" style={{ animationDelay: '-2s' }} />
+
+            {/* Floating feature pills */}
+            <FloatingPill className="left-[-5%] top-[48%] md:left-[-12%]" style={{ animationDelay: '-1s' }}>
+              <div className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-lg bg-lime/30"><Handshake className="size-4 text-[#14210a]" /></span><span className="text-[12px] font-bold">3 Proposals</span></div>
+            </FloatingPill>
+
+            <FloatingPill className="right-[-8%] top-[42%] md:right-[-15%]" style={{ animationDelay: '-2.5s' }}>
+              <div className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-lg bg-blue-soft"><MapPin className="size-4 text-primary" /></span><span className="text-[12px] font-bold">2 km away</span></div>
+            </FloatingPill>
+
+            {/* Stats card floating bottom-center */}
+            <FloatingPill className="bottom-[-5%] left-1/2 -translate-x-1/2" style={{ animationDelay: '-0.5s' }}>
+              <div className="flex items-center gap-3">
+                <div><span className="text-[10px] text-muted-foreground">Wishes nearby</span><p className="font-display text-[20px] font-extrabold leading-none text-primary">1,250</p></div>
+                <svg width="60" height="28" viewBox="0 0 60 28" fill="none"><path d="M2 26 C10 20, 18 8, 26 12 S42 2, 58 6" stroke="#0b4dff" strokeWidth="2.5" strokeLinecap="round" fill="none" /><circle cx="58" cy="6" r="4" fill="#0b4dff" /></svg>
+              </div>
+            </FloatingPill>
+
+            {/* Dashed orbit ring */}
+            <div className="pointer-events-none absolute inset-[8%] rounded-full border-2 border-dashed border-foreground/[.06]" aria-hidden />
+          </div>
+
+          {/* Headline — centered, bold, colored keywords */}
+          <div className="mx-auto max-w-[36rem] text-center">
+            <h1 className="font-display text-[clamp(2rem,7vw,3.6rem)] leading-[1.08] font-extrabold tracking-tight text-[#1e2133]">
+              Struggling to find help<br /><span className="text-primary">nearby</span>?<br />
+              <span className="relative inline-block">We got <span className="text-primary">you</span>.</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-[28rem] text-[16px] leading-relaxed text-foreground/50 md:text-[18px]">
+              Post your wish, Get proposals,<br className="sm:hidden" /> Compare and choose nearby.
+            </p>
+          </div>
+
+          {/* CTA */}
+          <div className="mx-auto mt-8 grid max-w-[20rem] gap-3 text-center">
+            <Link to="/join" className="flex h-[56px] items-center justify-center gap-3 rounded-2xl bg-primary text-[17px] font-bold text-white shadow-lg shadow-primary/20 transition-all hover:shadow-xl active:scale-[.98]">
+              Sign Up <ArrowRight className="size-5" />
+            </Link>
+            <p className="text-[14px] text-foreground/40">Already have an account? <Link to="/login" className="font-semibold text-primary hover:underline">Log In</Link></p>
           </div>
         </div>
+      </section>
 
-        {/* Audiences */}
-        <div id="sellers" className="grid gap-4 pt-6 md:grid-cols-2 md:gap-5 md:pt-10">
-          <Poster tone="soft">
-            <Sticker>If you have a wish</Sticker><H2 className="mt-4">Find it nearby. Compare. Choose.</H2>
-            <ul className="mt-6 grid gap-3 text-[16px]">{['Find services and products around you', 'Compare quotes and pick the best', 'Sell your things to the best offer', 'See local news, offers and events', 'Only see the topics you care about'].map((x) => <li key={x} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" strokeWidth={3} />{x}</li>)}</ul>
-          </Poster>
-          <Poster tone="navy">
-            <Sticker>If you run a shop or service</Sticker><H2 className="mt-4">Get leads without followers.</H2>
-            <ul className="mt-6 grid gap-3 text-[16px] text-white/90">{['List your services with prices', 'Reply to wishes near you', 'Show offers to local people', 'Get booked for a day and time', 'Build a rating from real jobs'].map((x) => <li key={x} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-lime" strokeWidth={3} />{x}</li>)}</ul>
-          </Poster>
+      {/* ========== TRUST STRIP ========== */}
+      <section className="border-y border-border/30 bg-muted/20">
+        <div className="mx-auto grid max-w-[60rem] grid-cols-2 divide-x divide-border/30 md:grid-cols-4">
+          {[{ v: '50km', l: 'Reach radius' }, { v: '23+', l: 'Categories' }, { v: '4s', l: 'Avg response' }, { v: 'Free', l: 'Always' }].map((s) => (
+            <Reveal key={s.l} className="py-7 text-center md:py-9">
+              <div className="font-display text-[clamp(1.4rem,3.5vw,2rem)] font-extrabold text-primary">{s.v}</div>
+              <div className="mt-0.5 text-[13px] text-muted-foreground">{s.l}</div>
+            </Reveal>
+          ))}
         </div>
+      </section>
 
-        {/* Booking + Donations */}
-        <div className="grid gap-4 md:grid-cols-2 md:gap-5">
-          <Poster tone="blue" id="book">
-            <div className="flex items-start justify-between gap-4"><div><Sticker>Book nearby</Sticker><H2 className="mt-4">Pick a provider. Pick a time.</H2></div><CalendarCheck className="hidden size-14 shrink-0 text-lime sm:block" strokeWidth={1.6} /></div>
-            <div aria-hidden className="mt-7 grid grid-cols-7 gap-2.5">{Array.from({ length: 21 }, (_, i) => <span key={i} className={`grid aspect-square place-items-center rounded-full text-sm font-bold ${[3, 9, 15].includes(i) ? 'bg-white text-[#0b4dff]' : [10].includes(i) ? 'bg-lime text-[#14210a]' : 'bg-white/20'}`}>{[3, 9, 15].includes(i) ? 1 : i === 10 ? 2 : ''}</span>)}</div>
-            <p className="mt-6 text-white/85">Plumbers, tutors, cleaners and cooks near you, with prices and ratings. They confirm, do the job, and you rate it.</p>
-          </Poster>
-          <Poster tone="white" id="donate" className="grid content-between gap-6">
-            <div><Sticker>Donations</Sticker><H2 className="mt-4">When a neighbour needs help, the whole area can step in.</H2></div>
-            <div className="flex items-center gap-4 rounded-2xl bg-[#e6f0ff] p-4"><ArtTile cat="donation" size={72} /><div className="min-w-0 flex-1"><b className="block truncate font-display">Help Lakshmi’s surgery</b><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white"><div className="h-full w-[31%] rounded-full bg-primary" /></div><span className="mt-1 block text-sm text-muted-foreground">₹76,500 raised of ₹2,50,000</span></div></div>
-            <p className="inline-flex items-start gap-2 text-sm text-muted-foreground"><HandHeart className="mt-0.5 size-4 shrink-0 text-primary" />Every request is checked by our team before it goes live. Sample data shown.</p>
-          </Poster>
+      {/* ========== FEATURES ========== */}
+      <section id="features" className="mx-auto max-w-[76rem] px-5 py-20 md:px-8 md:py-28">
+        <Reveal className="mb-14 text-center">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-blue-soft/50 px-4 py-1.5 text-[12px] font-bold text-primary uppercase tracking-wide"><Sparkles className="size-3.5" /> Features</span>
+          <h2 className="mx-auto max-w-[32rem] font-display text-[clamp(1.7rem,4.5vw,2.8rem)] leading-tight font-extrabold tracking-tight">Everything you need in <span className="text-primary">one app</span></h2>
+        </Reveal>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 0.07} className="group rounded-3xl border border-border/50 bg-card p-7 transition-all duration-300 hover:-translate-y-1 hover:border-primary/15 hover:shadow-xl hover:shadow-primary/5">
+              <span className={`mb-5 grid size-14 place-items-center rounded-2xl ${f.color}`}><f.icon className="size-6" /></span>
+              <h3 className="font-display text-[18px] font-bold">{f.title}</h3>
+              <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">{f.desc}</p>
+            </Reveal>
+          ))}
         </div>
+      </section>
 
-        {/* About */}
-        <Poster id="about" tone="navy" className="mt-2 p-7 md:p-12">
-          <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-            <div className="grid gap-5"><Sticker>About Wishapp</Sticker><H2>Facebook and WhatsApp, <Mark>for the people next door.</Mark></H2>
-              <p className="max-w-[36rem] text-lg text-white/80">Most of what you need is within a few kilometres: a plumber, a tutor, a second-hand sofa, a lift to work, a hand in an emergency. Wishapp puts all of it in one local feed, with chat built in, so you can ask, compare and decide without searching the whole internet.</p></div>
-            <div className="grid gap-3">{[[Timer, 'Posts expire', 'You choose the date. After it, the post is hidden from everyone.'], [MapPin, 'Local by design', 'Your radius decides who sees what. No followers needed.'], [MessageCircle, 'Chat built in', 'Talk to one provider, or group several into one chat.'], [Store, 'Fair to small shops', 'Every shop gets seen by the neighbourhood, big or small.']].map(([I, t, d]) => (
-              <div key={t} className="flex gap-4 rounded-2xl bg-white/[.07] p-4"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-lime text-[#14210a]"><I className="size-5" /></span><div><b className="font-display">{t}</b><p className="text-sm text-white/70">{d}</p></div></div>))}</div>
+      {/* ========== HOW IT WORKS ========== */}
+      <section id="how" className="bg-[#1e2133] py-20 text-white md:py-28">
+        <div className="mx-auto max-w-[76rem] px-5 md:px-8">
+          <Reveal className="mb-14 text-center">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[12px] font-bold text-lime uppercase tracking-wide"><Zap className="size-3.5" /> How it works</span>
+            <h2 className="font-display text-[clamp(1.7rem,4.5vw,2.8rem)] leading-tight font-extrabold tracking-tight">Four steps from <span className="text-lime">wish</span> to done</h2>
+          </Reveal>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {HOW.map((h, i) => (
+              <Reveal key={h.step} delay={i * 0.1} className="relative rounded-3xl border border-white/8 bg-white/[.03] p-7">
+                <span className="mb-5 grid size-14 place-items-center rounded-2xl bg-primary text-[20px] font-bold">{h.step}</span>
+                <h3 className="font-display text-[18px] font-bold">{h.title}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-white/50">{h.desc}</p>
+                {i < 3 && <ArrowRight className="absolute right-5 top-7 hidden size-5 text-white/15 lg:block" />}
+              </Reveal>
+            ))}
           </div>
-        </Poster>
-
-        {/* FAQ */}
-        <div className="grid gap-3 pt-6 md:pt-10">
-          <H2 className="px-1">Good to know</H2>
-          <div className="grid gap-3 md:grid-cols-2">{FAQ.map(([q, a]) => <div key={q} className="rounded-2xl border bg-card p-5"><b className="font-display text-lg">{q}</b><p className="mt-1.5 text-[15px] text-muted-foreground">{a}</p></div>)}</div>
         </div>
+      </section>
 
-        {/* CTA */}
-        <Poster tone="lime" className="mt-4 text-center md:p-14">
-          <div className="mx-auto grid max-w-[38rem] justify-items-center gap-5">
-            <LogoMark size={64} /><H2>Make your first wish today.</H2><p className="text-lg font-medium">Free to join. Free to post. Your neighbours are waiting.</p>
-            <div className="flex flex-wrap justify-center gap-3"><Cta to="/join" tone="dark">Get started<ArrowRight className="size-5" /></Cta><Link to="/login" className="inline-flex h-13 items-center rounded-full border-2 border-[#14210a]/70 px-7 text-base font-bold">Log in</Link></div>
+      {/* ========== FOR USERS / FOR BUSINESSES ========== */}
+      <section className="mx-auto max-w-[76rem] px-5 py-20 md:px-8 md:py-28">
+        <Reveal className="mb-14 text-center">
+          <h2 className="font-display text-[clamp(1.7rem,4.5vw,2.8rem)] leading-tight font-extrabold tracking-tight">Built for <span className="text-primary">both sides</span></h2>
+        </Reveal>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Reveal className="rounded-3xl bg-gradient-to-br from-blue-soft/50 to-blue-soft/15 p-8 md:p-10">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3.5 py-1.5 text-[12px] font-bold text-primary"><Search className="size-3.5" /> If you have a wish</span>
+            <h3 className="font-display text-[22px] font-extrabold">Find it nearby. Compare. Choose.</h3>
+            <ul className="mt-5 grid gap-3">{['Find services and products around you', 'Compare quotes side by side', 'Sell your things to the best offer', 'See local news, offers and events'].map((x) => (
+              <li key={x} className="flex items-start gap-3 text-[15px]"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary"><Check className="size-3.5 text-white" strokeWidth={3} /></span>{x}</li>
+            ))}</ul>
+          </Reveal>
+          <Reveal delay={0.1} className="rounded-3xl bg-[#1e2133] p-8 text-white md:p-10">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/8 px-3.5 py-1.5 text-[12px] font-bold text-lime"><Store className="size-3.5" /> If you run a shop</span>
+            <h3 className="font-display text-[22px] font-extrabold">Get leads without followers.</h3>
+            <ul className="mt-5 grid gap-3">{['List your services with prices', 'Reply to wishes near you', 'Show offers to local people', 'Get booked and build ratings'].map((x) => (
+              <li key={x} className="flex items-start gap-3 text-[15px] text-white/85"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-lime"><Check className="size-3.5 text-[#14210a]" strokeWidth={3} /></span>{x}</li>
+            ))}</ul>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ========== TESTIMONIALS ========== */}
+      <section className="border-y border-border/30 bg-muted/15 py-20 md:py-28">
+        <div className="mx-auto max-w-[76rem] px-5 md:px-8">
+          <Reveal className="mb-12 text-center">
+            <h2 className="font-display text-[clamp(1.7rem,4.5vw,2.8rem)] leading-tight font-extrabold tracking-tight">What people say</h2>
+          </Reveal>
+          <div className="grid gap-5 md:grid-cols-3">
+            {TESTIMONIALS.map((t, i) => (
+              <Reveal key={t.name} delay={i * 0.1} className="rounded-3xl border border-border/50 bg-card p-6">
+                <div className="mb-3 flex gap-0.5">{Array.from({ length: t.rating }, (_, j) => <Star key={j} className="size-4 fill-[#f5a300] text-[#f5a300]" />)}</div>
+                <p className="text-[15px] leading-relaxed text-foreground/75">"{t.text}"</p>
+                <div className="mt-4 flex items-center gap-3 border-t pt-4">
+                  <span className="grid size-10 place-items-center rounded-full bg-primary text-[12px] font-bold text-white">{t.name[0]}{t.name.split(' ')[1]?.[0]}</span>
+                  <div><b className="text-[14px]">{t.name}</b><span className="block text-[12px] text-muted-foreground">{t.area}</span></div>
+                </div>
+              </Reveal>
+            ))}
           </div>
-        </Poster>
-      </main>
+        </div>
+      </section>
 
-      <footer className="mx-auto flex max-w-[72rem] flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground md:px-6">
-        <span className="flex items-center gap-2"><Glyph size={28} /><b className="font-display text-foreground">Wishapp</b>· Don’t search for it. Just wish for it.</span>
-        <span className="flex gap-5"><a href="#how" className="hover:text-foreground">How it works</a><a href="#about" className="hover:text-foreground">About</a><Link to="/login" className="hover:text-foreground">Log in</Link></span>
+      {/* ========== SAFETY ========== */}
+      <section className="mx-auto max-w-[76rem] px-5 py-20 md:px-8 md:py-28">
+        <Reveal className="mb-12 text-center">
+          <h2 className="font-display text-[clamp(1.7rem,4.5vw,2.8rem)] leading-tight font-extrabold tracking-tight">Safe by <span className="text-primary">design</span></h2>
+        </Reveal>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: Shield, title: 'Verified donations', desc: 'Every request checked before going live.' },
+            { icon: Timer, title: 'Posts expire', desc: 'You set the date. After that — hidden.' },
+            { icon: MapPin, title: 'Your radius', desc: '10, 20 or 50 km. Only people inside see it.' },
+            { icon: BookOpen, title: 'No links in chat', desc: 'Prevents scam links. Chat stays safe.' },
+          ].map((s, i) => (
+            <Reveal key={s.title} delay={i * 0.07} className="rounded-2xl border border-border/50 p-5 text-center">
+              <span className="mx-auto mb-3 grid size-11 place-items-center rounded-xl bg-lime/20"><s.icon className="size-5 text-[#14210a]" /></span>
+              <h3 className="font-display text-[15px] font-bold">{s.title}</h3>
+              <p className="mt-1.5 text-[13px] text-muted-foreground">{s.desc}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ========== FAQ ========== */}
+      <section id="faq" className="border-t border-border/30 bg-muted/15 py-20 md:py-28">
+        <div className="mx-auto max-w-[48rem] px-5 md:px-8">
+          <Reveal className="mb-10 text-center">
+            <h2 className="font-display text-[clamp(1.7rem,4.5vw,2.8rem)] leading-tight font-extrabold tracking-tight">Frequently asked questions</h2>
+          </Reveal>
+          <Reveal>{FAQ.map((f) => <FaqItem key={f.q} q={f.q} a={f.a} />)}</Reveal>
+        </div>
+      </section>
+
+      {/* ========== FINAL CTA — same centered style as hero ========== */}
+      <section className="px-5 py-20 md:px-8 md:py-28">
+        <Reveal className="mx-auto max-w-[28rem] text-center">
+          <LogoMark size={52} className="mx-auto mb-5" />
+          <h2 className="font-display text-[clamp(1.8rem,5vw,2.8rem)] leading-tight font-extrabold tracking-tight text-[#1e2133]">
+            Make your first<br /><span className="text-primary">wish</span> today.
+          </h2>
+          <p className="mx-auto mt-3 max-w-[22rem] text-[16px] text-foreground/45">Free to join. Free to post. Your neighbours are waiting.</p>
+          <div className="mt-8 grid gap-3">
+            <Link to="/join" className="flex h-[56px] items-center justify-center gap-3 rounded-2xl bg-primary text-[17px] font-bold text-white shadow-lg shadow-primary/20 transition-all hover:shadow-xl active:scale-[.98]">
+              Sign Up <ArrowRight className="size-5" />
+            </Link>
+            <p className="text-[14px] text-foreground/40">Already have an account? <Link to="/login" className="font-semibold text-primary hover:underline">Log In</Link></p>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-border/30">
+        <div className="mx-auto flex max-w-[76rem] flex-col items-center gap-5 px-5 py-8 text-center md:flex-row md:justify-between md:px-8 md:text-left">
+          <div className="flex items-center gap-2"><Glyph size={26} /><span className="font-display text-[15px] font-bold">Wishapp</span><span className="text-[13px] text-muted-foreground">· Don't search for it. Just wish for it.</span></div>
+          <span className="text-[12px] text-muted-foreground">&copy; 2026 Wishapp. Made with love in Hyderabad.</span>
+        </div>
       </footer>
     </div>
   );

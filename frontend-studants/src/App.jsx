@@ -59,7 +59,7 @@ const SIDE = [['/', 'Wishes', House], ['/discover', 'Discover', Compass], ['/cha
 function NavItem({ to, label, I, on, nav }) {
   return (
     <button onClick={() => nav(to)} aria-current={on ? 'page' : undefined} aria-label={label}
-      className={cn('press flex items-center gap-3 rounded-2xl text-[15px] md:h-12 md:w-12 md:justify-center lg:h-12 lg:w-full lg:justify-start lg:px-4', on ? 'bg-accent font-bold text-primary' : 'font-medium text-foreground hover:bg-secondary')}>
+      className={cn('press flex items-center gap-3.5 rounded-xl text-[15px] transition-colors md:h-12 md:w-12 md:justify-center lg:h-[46px] lg:w-full lg:justify-start lg:px-4', on ? 'bg-primary/10 font-bold text-primary' : 'font-medium text-foreground/80 hover:bg-muted hover:text-foreground')}>
       <I className="size-[22px] shrink-0" strokeWidth={on ? 2.4 : 1.8} /><span className="hidden lg:inline">{label}</span></button>
   );
 }
@@ -80,19 +80,20 @@ function Shell({ children }) {
   const immersive = /^\/(add|chats\/\d+)/.test(pathname); const root = pathname === '/' || pathname in TITLES; const detail = !root && !immersive;
   const wide = WIDE.test(pathname) || pathname.startsWith('/add') || pathname === '/'; const isOn = (to) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background md:grid md:h-auto md:min-h-dvh md:overflow-visible md:grid-cols-[5rem_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
-      <aside aria-label="Main navigation" className="sticky top-0 hidden h-dvh flex-col gap-2 overflow-y-auto border-r bg-card px-2 py-4 noscroll md:flex lg:px-4 xl:px-5">
-        <button onClick={() => nav('/')} aria-label="Wishapp home" className="flex items-center gap-3 px-1 md:justify-center lg:justify-start"><Glyph size={36} /><span className="hidden font-display text-xl font-extrabold lg:inline">Wishapp</span></button>
-        <div className="mt-1 hidden lg:block"><SideProfile /></div>
-        <nav className="mt-2 grid gap-0.5 md:justify-items-center lg:justify-items-stretch">{SIDE.map(([to, label, I]) => <NavItem key={to} to={to} label={label} I={I} on={isOn(to)} nav={nav} />)}</nav>
+    <div className="flex h-dvh flex-col overflow-hidden bg-background md:grid md:h-auto md:min-h-dvh md:overflow-visible md:bg-[var(--frame)] md:grid-cols-[5rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)]">
+      <aside aria-label="Main navigation" className="sticky top-0 hidden h-dvh flex-col gap-3 overflow-y-auto bg-card px-2 py-5 noscroll md:flex lg:px-5 xl:px-6" style={{ borderRight: '1px solid var(--border)' }}>
+        <button onClick={() => nav('/')} aria-label="Wishapp home" className="flex items-center gap-3 px-1 md:justify-center lg:justify-start"><Glyph size={36} /><span className="hidden font-display text-xl font-extrabold tracking-tight lg:inline">Wishapp</span></button>
+        <div className="mt-2 hidden lg:block"><SideProfile /></div>
+        <nav className="mt-1 grid gap-1 md:justify-items-center lg:justify-items-stretch">{SIDE.map(([to, label, I]) => <NavItem key={to} to={to} label={label} I={I} on={isOn(to)} nav={nav} />)}</nav>
+        <button onClick={() => nav('/add')} className="cta-gradient cta-glow press mt-2 hidden h-12 items-center justify-center gap-2 rounded-2xl text-[15px] font-bold lg:flex"><Plus className="size-[18px]" strokeWidth={2.6} />Create a wish</button>
         <span className="flex-1" />
         <button onClick={() => nav('/profile')} aria-label="Your profile" className="mx-auto lg:hidden"><UserAvatar name={user.name} className="size-10" /></button>
-        <button onClick={logout} aria-label="Log out" className="press flex items-center gap-3 rounded-2xl text-[15px] font-medium text-muted-foreground hover:bg-secondary md:h-12 md:w-12 md:justify-center lg:h-11 lg:w-full lg:justify-start lg:px-3"><LogOut className="size-[22px]" strokeWidth={1.8} /><span className="hidden lg:inline">Logout</span></button>
+        <button onClick={logout} aria-label="Log out" className="press flex items-center gap-3 rounded-2xl text-[15px] font-medium text-muted-foreground hover:bg-secondary md:h-12 md:w-12 md:justify-center lg:h-11 lg:w-full lg:justify-start lg:px-4"><LogOut className="size-[22px]" strokeWidth={1.8} /><span className="hidden lg:inline">Logout</span></button>
       </aside>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:block md:min-h-dvh md:bg-[var(--panel)]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:block md:min-h-dvh">
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:block">
           {!immersive && (
-            <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-card/95 px-4 pt-[max(.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur md:border-0 md:bg-[var(--panel)]/90 md:px-6 md:pt-4 md:pb-3 lg:px-8">
+            <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-card/95 px-4 pt-[max(.625rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur md:border-b md:border-border/60 md:bg-card/90 md:px-6 md:pt-4 md:pb-3 lg:px-8">
               {detail ? <button onClick={() => nav(-1)} className="grid size-10 place-items-center rounded-full border bg-card" aria-label="Back"><ChevronLeft className="size-5" /></button>
                 : <button onClick={() => nav('/')} aria-label="Wishapp home" className="shrink-0 md:hidden"><Glyph size={42} /></button>}
               {detail ? <span className="title-3 min-w-0 flex-1 truncate md:hidden">{DETAIL_TITLES[pathname] ?? ''}</span>
@@ -104,10 +105,10 @@ function Shell({ children }) {
               <button onClick={() => setSearch(true)} className="grid size-10 place-items-center rounded-full border bg-card md:hidden" aria-label="Search"><Search className="size-[18px]" /></button>
               <NotificationBell />
               <button onClick={() => nav('/chats')} className="hidden size-10 place-items-center rounded-full border bg-card md:grid" aria-label="Chats"><MessageCircle className="size-[18px]" /></button>
-              <button onClick={() => nav('/add')} className="cta-glow press hidden h-11 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-bold text-primary-foreground md:inline-flex"><Plus className="size-[18px]" strokeWidth={2.6} /><span className="hidden lg:inline">Create a wish</span><span className="lg:hidden">Create</span></button>
+              <button onClick={() => nav('/add')} className="cta-gradient cta-glow press hidden h-10 items-center gap-2 rounded-full px-5 text-[14px] font-bold md:inline-flex lg:hidden"><Plus className="size-[16px]" strokeWidth={2.6} />Create</button>
               <button onClick={() => nav('/profile')} className="rounded-full md:hidden" aria-label="Your profile"><UserAvatar name={user.name} className="size-10" /></button>
             </header>)}
-          <main key={pathname.split('/')[1]} className={cn('max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain', detail ? 'push-in' : 'page-in', immersive ? 'md:px-6 md:py-5' : 'px-4 pt-3 pb-6 md:px-6 md:pt-2 md:pb-10 lg:px-8', !wide && 'mx-auto w-full max-w-[44rem]', wide && 'w-full')}>
+          <main key={pathname.split('/')[1]} className={cn('max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain md:bg-card', detail ? 'push-in' : 'page-in', immersive ? 'md:px-6 md:py-5' : 'px-4 pt-3 pb-6 md:px-6 md:pt-4 md:pb-10 lg:px-8', !wide && 'mx-auto w-full max-w-[48rem]', wide && 'w-full')}>
             {!immersive && <VerifyBanner />}{pathname in TITLES && <h1 className="large-title mb-3 px-0.5">{TITLES[pathname]}</h1>}{children}</main>
         </div>
       </div>
